@@ -47,20 +47,31 @@ export default function RootLayout() {
   useEffect(() => {
     if (!ready) return;
     (async () => {
-      const savedLang = await getSetting('language');
-      if (savedLang && savedLang !== i18n.language) {
-        await i18n.changeLanguage(savedLang);
+      try {
+        const savedLang = await getSetting('language');
+        if (savedLang && savedLang !== i18n.language) {
+          await i18n.changeLanguage(savedLang);
+        }
+        setLangReady(true);
+
+        await Promise.all([loadAudioSetting(), loadHapticSetting()]);
+
+        const ob = await getSetting('onboardingComplete');
+        setOnboarded(ob === '1');
+      } catch (error) {
+        console.error('Initialization error:', error);
+        // Fallback to allow app to start even if some settings fail
+        setLangReady(true);
+        setOnboarded(false);
       }
-      setLangReady(true);
-
-      await Promise.all([loadAudioSetting(), loadHapticSetting()]);
-
-      const ob = await getSetting('onboardingComplete');
-      setOnboarded(ob === '1');
-
-      SplashScreen.hideAsync();
     })();
   }, [ready]);
+
+  useEffect(() => {
+    if (ready && fontsLoaded && langReady && onboarded !== null) {
+      SplashScreen.hideAsync();
+    }
+  }, [ready, fontsLoaded, langReady, onboarded]);
 
   if (!ready || !fontsLoaded || !langReady || onboarded === null) {
     return null;

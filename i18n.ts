@@ -12,7 +12,7 @@ i18n.use(initReactI18next).init({
     tr: { translation: tr },
     en: { translation: en },
   },
-  lng: deviceLang === 'tr' ? 'tr' : 'tr', // default to Turkish for target audience
+  lng: deviceLang === 'tr' ? 'tr' : 'en', // default to Turkish if detected, otherwise English
   fallbackLng: 'en',
   interpolation: { escapeValue: false },
 })
