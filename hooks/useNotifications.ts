@@ -1,15 +1,35 @@
 import { getSetting, setSetting } from '@/db'
 import i18n from '@/i18n'
-import * as Notifications from 'expo-notifications'
+import Constants, { ExecutionEnvironment } from 'expo-constants'
 import { Platform } from 'react-native'
 
 const DAILY_ID = 'daily-reminder'
 const STREAK_RISK_ID = 'streak-risk'
 
+async function getNotifications() {
+  if (Platform.OS === 'web') return null
+  
+  // Expo Go (StoreClient) üzerinde expo-notifications SDK 53+ ile hata veriyor.
+  // Bu nedenle Expo Go'da bildirimleri devre dışı bırakıyoruz.
+  if (Constants.executionEnvironment === ExecutionEnvironment.StoreClient) {
+    return null
+  }
+
+  try {
+    return await import('expo-notifications')
+  } catch {
+    return null
+  }
+}
+
 export async function requestNotificationPermissions(): Promise<boolean> {
   try {
+    const Notifications = await getNotifications()
+    if (!Notifications) return false
+
     const { status: existing } = await Notifications.getPermissionsAsync()
     if (existing === 'granted') return true
+
     const { status } = await Notifications.requestPermissionsAsync()
     return status === 'granted'
   } catch {
@@ -25,6 +45,9 @@ export async function syncNotifications(
     const enabled = await getSetting('notificationsEnabled')
     if (enabled !== '1') return
 
+    const Notifications = await getNotifications()
+    if (!Notifications) return
+
     const granted = await requestNotificationPermissions()
     if (!granted) return
 
@@ -35,8 +58,6 @@ export async function syncNotifications(
 
     await Notifications.cancelAllScheduledNotificationsAsync()
 
-    if (Platform.OS === 'web') return
-
     await Notifications.scheduleNotificationAsync({
       identifier: DAILY_ID,
       content: {
@@ -44,7 +65,7 @@ export async function syncNotifications(
         body: i18n.t('notifications.dailyBody'),
       },
       trigger: {
-        type: Notifications.SchedulableTriggerInputTypes.DAILY,
+        type: (Notifications as any).SchedulableTriggerInputTypes.DAILY,
         hour,
         minute,
       },
@@ -52,6 +73,7 @@ export async function syncNotifications(
 
     if (!hasSessionToday && currentStreak > 0) {
       const riskHour = Math.min(hour + 4, 21)
+
       await Notifications.scheduleNotificationAsync({
         identifier: STREAK_RISK_ID,
         content: {
@@ -59,19 +81,22 @@ export async function syncNotifications(
           body: i18n.t('notifications.streakRiskBody'),
         },
         trigger: {
-          type: Notifications.SchedulableTriggerInputTypes.DAILY,
+          type: (Notifications as any).SchedulableTriggerInputTypes.DAILY,
           hour: riskHour,
           minute: 0,
         },
       })
     }
   } catch {
-    // gracefully ignore on unsupported platforms
+    // Expo Go veya desteklenmeyen platformlarda sessizce geç.
   }
 }
 
 export async function cancelStreakRiskNotification(): Promise<void> {
   try {
+    const Notifications = await getNotifications()
+    if (!Notifications) return
+
     await Notifications.cancelScheduledNotificationAsync(STREAK_RISK_ID)
   } catch {
     // noop
@@ -86,6 +111,7 @@ export async function getNotificationSettings(): Promise<{
   const enabled = await getSetting('notificationsEnabled')
   const hourStr = await getSetting('reminderHour')
   const minuteStr = await getSetting('reminderMinute')
+
   return {
     enabled: enabled === '1',
     hour: hourStr ? parseInt(hourStr, 10) : 9,

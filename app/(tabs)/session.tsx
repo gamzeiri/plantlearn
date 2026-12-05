@@ -4,7 +4,7 @@ import { ReadingLesson, type ReadingResult } from '@/components/ReadingLesson'
 import { SpeakingLesson, type SpeakingResult } from '@/components/SpeakingLesson'
 import { AchievementPopup, Button, Card, Confetti, StepIndicator } from '@/components/ui'
 import { spacing, typography } from '@/constants/Tokens'
-import { getDueCards, getSetting, reviewCard, type SrsCardRecord } from '@/db'
+import { getDueCards, getSetting, listCardsByLevel, listCardsByStatus, reviewCard, type SrsCardRecord } from '@/db'
 import {
     getAchievementDef,
     PLANT_SKINS,
@@ -42,7 +42,7 @@ type LessonResult = ListeningResult | SpeakingResult | GrammarResult | ReadingRe
 /* ── main screen ───────────────────────────── */
 export default function SessionScreen() {
   const theme = useTheme()
-  const params = useLocalSearchParams<{ recovery?: string }>()
+  const params = useLocalSearchParams<{ recovery?: string; level?: string; status?: string }>()
   const isRecovery = params.recovery === '1'
   const { t } = useTranslation()
   const { play } = useAudio()
@@ -99,10 +99,21 @@ export default function SessionScreen() {
   /* load due cards once on mount */
   const loadCards = useCallback(async () => {
     setLoading(true)
-    const due = await getDueCards(MAX_WARMUP_CARDS)
-    setCards(due)
+    let fetched: SrsCardRecord[] = []
+    
+    if (params.level) {
+      fetched = await listCardsByLevel(params.level)
+      fetched = fetched.sort(() => Math.random() - 0.5).slice(0, MAX_WARMUP_CARDS)
+    } else if (params.status) {
+      fetched = await listCardsByStatus(params.status)
+      fetched = fetched.sort(() => Math.random() - 0.5).slice(0, MAX_WARMUP_CARDS)
+    } else {
+      fetched = await getDueCards(MAX_WARMUP_CARDS)
+    }
+
+    setCards(fetched)
     setLoading(false)
-  }, [])
+  }, [params.level, params.status])
 
   useEffect(() => { loadCards() }, [loadCards])
 

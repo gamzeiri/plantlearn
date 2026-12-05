@@ -11,6 +11,6 @@ export {
     getAverageAccuracyBySkill, getPerfectSessionCount, getRecentAccuracy, getSessionCountBySkill, getTotalLearningTimeSec, getTotalSessionCount, listSessions, listSessionsInRange, logSession
 } from './sessionRepository'
 export { getSetting, setSetting } from './settingsRepository'
-export { getDueCards, getDueCount, getLearnedCardCount, listLearningCards, reviewCard } from './srsRepository'
+export { getDueCards, getDueCount, getLearnedCardCount, listLearningCards, reviewCard, getLevelStats, listCardsByLevel, listCardsByStatus, updateCardStatus } from './srsRepository'
 export { getStreak, updateStreak } from './streakRepository'
 

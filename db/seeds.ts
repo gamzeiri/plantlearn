@@ -1,6 +1,7 @@
 import { getDevNowIso } from '@/dev/clock'
 import type { SQLiteDatabase } from 'expo-sqlite'
 import type { CefrLevel } from './types'
+import { OXFORD_CARDS } from './oxfordCards'
 
 interface SeedCard {
   word: string
@@ -554,21 +555,33 @@ export async function seedIfEmpty(db: SQLiteDatabase): Promise<void> {
   const cardsCount = await db.getFirstAsync<{ count: number }>(
     'SELECT COUNT(*) as count FROM srs_cards',
   )
-  if ((cardsCount?.count ?? 0) === 0) {
-    for (const card of SEED_CARDS) {
-      await db.runAsync(
-        'INSERT INTO srs_cards (word, meaning, example, level, category, phonetic, interval, ease, dueDate, lapses) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        card.word,
-        card.meaning,
-        card.example,
-        card.level,
-        card.category,
-        card.phonetic,
-        1,
-        2.5,
-        now,
-        0,
-      )
+  if ((cardsCount?.count ?? 0) < 2000) {
+    const esc = (v: string | null): string =>
+      v === null ? 'NULL' : `'${v.replace(/'/g, "''")}'`
+
+    // 1) Seed original cards
+    const BATCH_SIZE = 100
+    for (let i = 0; i < SEED_CARDS.length; i += BATCH_SIZE) {
+      const batch = SEED_CARDS.slice(i, i + BATCH_SIZE)
+      const sql = batch
+        .map(
+          (c) =>
+            `INSERT OR IGNORE INTO srs_cards (word, meaning, example, level, category, phonetic, interval, ease, dueDate, lapses, status) VALUES (${esc(c.word)}, ${esc(c.meaning)}, ${esc(c.example)}, ${esc(c.level)}, ${esc(c.category)}, ${esc(c.phonetic)}, 1, 2.5, ${esc(now)}, 0, 'none');`,
+        )
+        .join('\n')
+      await db.execAsync(sql)
+    }
+
+    // 2) Seed Oxford 3000 cards (INSERT OR IGNORE skips duplicates)
+    for (let i = 0; i < OXFORD_CARDS.length; i += BATCH_SIZE) {
+      const batch = OXFORD_CARDS.slice(i, i + BATCH_SIZE)
+      const sql = batch
+        .map(
+          (c) =>
+            `INSERT OR IGNORE INTO srs_cards (word, meaning, example, level, category, phonetic, interval, ease, dueDate, lapses, status) VALUES (${esc(c.w)}, ${esc(c.t)}, NULL, ${esc(c.l)}, ${esc(c.type)}, NULL, 1, 2.5, ${esc(now)}, 0, 'none');`,
+        )
+        .join('\n')
+      await db.execAsync(sql)
     }
   }
 
@@ -598,4 +611,53 @@ export async function seedIfEmpty(db: SQLiteDatabase): Promise<void> {
       null,
     )
   }
+}
+
+/**
+ * Bulk insert cards from JSON data in { w, t, l, type } format.
+ * Uses batched execAsync for maximum performance.
+ *
+ * @param db - SQLite database instance
+ * @param data - Array of { w: word, t: translation, l: level, type: category }
+ *
+ * Example:
+ *   const jsonData = [
+ *     { w: "hello", t: "merhaba", l: "A1", type: "greetings" },
+ *     { w: "world", t: "dünya",   l: "A1", type: "general" },
+ *   ]
+ *   await bulkInsertCards(db, jsonData)
+ */
+export interface CompactCardData {
+  w: string       // word
+  t: string       // translation (meaning)
+  l: string       // CEFR level
+  type: string    // category
+}
+
+export async function bulkInsertCards(
+  db: SQLiteDatabase,
+  data: CompactCardData[],
+): Promise<number> {
+  if (data.length === 0) return 0
+
+  const now = getDevNowIso()
+  const esc = (v: string | null): string =>
+    v === null ? 'NULL' : `'${v.replace(/'/g, "''")}'`
+
+  const BATCH_SIZE = 200
+  let inserted = 0
+
+  for (let i = 0; i < data.length; i += BATCH_SIZE) {
+    const batch = data.slice(i, i + BATCH_SIZE)
+    const sql = batch
+      .map(
+        (c) =>
+          `INSERT OR IGNORE INTO srs_cards (word, meaning, example, level, category, phonetic, interval, ease, dueDate, lapses, status) VALUES (${esc(c.w)}, ${esc(c.t)}, NULL, ${esc(c.l)}, ${esc(c.type)}, NULL, 1, 2.5, ${esc(now)}, 0, 'none');`,
+      )
+      .join('\n')
+    await db.execAsync(sql)
+    inserted += batch.length
+  }
+
+  return inserted
 }

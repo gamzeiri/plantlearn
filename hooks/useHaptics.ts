@@ -1,7 +1,20 @@
 import { getSetting } from '@/db'
-import * as Haptics from 'expo-haptics'
 import { useCallback } from 'react'
 import { Platform } from 'react-native'
+import Constants, { ExecutionEnvironment } from 'expo-constants'
+
+const isExpoGo = Constants.executionEnvironment === ExecutionEnvironment.StoreClient || 
+                 !!Constants.expoConfig || 
+                 (Constants as any).appOwnership === 'expo'
+
+function getHapticsModule() {
+  if (isExpoGo && Platform.OS === 'android') return null
+  try {
+    return require('expo-haptics')
+  } catch {
+    return null
+  }
+}
 
 let muted = false
 
@@ -16,33 +29,39 @@ export function setHapticsMuted(value: boolean) {
 
 export function useHaptics() {
   const light = useCallback(() => {
-    if (muted || Platform.OS === 'web') return
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+    const Haptics = getHapticsModule()
+    if (muted || Platform.OS === 'web' || !Haptics) return
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {})
   }, [])
 
   const medium = useCallback(() => {
-    if (muted || Platform.OS === 'web') return
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+    const Haptics = getHapticsModule()
+    if (muted || Platform.OS === 'web' || !Haptics) return
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {})
   }, [])
 
   const heavy = useCallback(() => {
-    if (muted || Platform.OS === 'web') return
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy)
+    const Haptics = getHapticsModule()
+    if (muted || Platform.OS === 'web' || !Haptics) return
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {})
   }, [])
 
   const success = useCallback(() => {
-    if (muted || Platform.OS === 'web') return
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+    const Haptics = getHapticsModule()
+    if (muted || Platform.OS === 'web' || !Haptics) return
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {})
   }, [])
 
   const warning = useCallback(() => {
-    if (muted || Platform.OS === 'web') return
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)
+    const Haptics = getHapticsModule()
+    if (muted || Platform.OS === 'web' || !Haptics) return
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {})
   }, [])
 
   const error = useCallback(() => {
-    if (muted || Platform.OS === 'web') return
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+    const Haptics = getHapticsModule()
+    if (muted || Platform.OS === 'web' || !Haptics) return
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {})
   }, [])
 
   return { light, medium, heavy, success, warning, error }

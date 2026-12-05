@@ -263,18 +263,29 @@ export default function SettingsScreen() {
             disabled={resetting}
             style={styles.button}
           />
+          <Button
+            title={t('settings.refreshVocab')}
+            variant="ghost"
+            onPress={async () => {
+              setResetting(true)
+              const { seedIfEmpty, getDb } = await import('@/db')
+              const db = await getDb()
+              await seedIfEmpty(db)
+              setResetting(false)
+            }}
+            disabled={resetting}
+            style={styles.button}
+          />
         </Card>
 
-        {__DEV__ && (
-          <Card style={styles.card} tone="muted">
-            <Text style={[typography.body, { color: theme.text, fontWeight: '600' }]}>{t('settings.developer')}</Text>
-            <Button
-              title={t('settings.openDbDebug')}
-              onPress={() => router.push('./db-debug')}
-              style={styles.button}
-            />
-          </Card>
-        )}
+        <Card style={styles.card} tone="muted">
+          <Text style={[typography.body, { color: theme.text, fontWeight: '600' }]}>{t('settings.developer')}</Text>
+          <Button
+            title={t('settings.openDbDebug')}
+            onPress={() => router.push('./db-debug')}
+            style={styles.button}
+          />
+        </Card>
 
         <Text style={[typography.caption, styles.version, { color: theme.textSecondary }]}>{t('settings.version', { version: '1.0.0' })}</Text>
       </ScrollView>

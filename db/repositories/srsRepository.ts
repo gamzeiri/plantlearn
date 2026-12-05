@@ -4,7 +4,7 @@ import type { SrsCardRecord } from '../types'
 import { getSetting } from './settingsRepository'
 
 const CARD_COLUMNS =
-  'id, word, meaning, example, level, category, phonetic, interval, ease, dueDate, lastReview, lapses'
+  'id, word, meaning, example, level, category, phonetic, interval, ease, dueDate, lastReview, lapses, status'
 const DEFAULT_LEARNING_LEVEL = 'A1'
 
 function clamp(value: number, min: number, max: number): number {
@@ -80,21 +80,26 @@ export async function reviewCard(cardId: number, rating: number): Promise<SrsCar
   let nextInterval = current.interval
   let nextEase = current.ease
   let nextLapses = current.lapses
+  let status = current.status
 
   if (score < 2) {
     nextLapses = current.lapses + 1
     nextInterval = 1
     nextEase = clamp(current.ease - 0.2, 1.3, 3.5)
+    status = score === 0 ? 'again' : 'hard'
   } else if (score === 2) {
     nextInterval = Math.max(1, Math.round(current.interval * 1.2))
     nextEase = clamp(current.ease - 0.15, 1.3, 3.5)
+    status = 'hard'
   } else if (score === 3) {
     nextInterval = Math.max(1, Math.round(current.interval * nextEase))
     nextEase = current.ease
+    status = 'good'
   } else {
     const easeDelta = 0.1 - (5 - score) * 0.08
     nextEase = clamp(current.ease + easeDelta, 1.3, 3.5)
     nextInterval = current.interval <= 1 ? 3 : Math.max(1, Math.round(current.interval * nextEase * 1.3))
+    status = 'easy'
   }
 
   const now = getDevNow()
@@ -102,12 +107,13 @@ export async function reviewCard(cardId: number, rating: number): Promise<SrsCar
   const lastReview = now.toISOString()
 
   await db.runAsync(
-    'UPDATE srs_cards SET interval = ?, ease = ?, dueDate = ?, lastReview = ?, lapses = ? WHERE id = ?',
+    'UPDATE srs_cards SET interval = ?, ease = ?, dueDate = ?, lastReview = ?, lapses = ?, status = ? WHERE id = ?',
     nextInterval,
     nextEase,
     dueDate,
     lastReview,
     nextLapses,
+    status,
     cardId,
   )
 
@@ -123,4 +129,35 @@ export async function getLearnedCardCount(): Promise<number> {
     'SELECT COUNT(*) as count FROM srs_cards WHERE lastReview IS NOT NULL',
   )
   return row?.count ?? 0
+}
+
+export async function listCardsByLevel(level: string): Promise<SrsCardRecord[]> {
+  const db = await getDb()
+  return db.getAllAsync<SrsCardRecord>(
+    `SELECT ${CARD_COLUMNS} FROM srs_cards WHERE level = ? ORDER BY word ASC`,
+    level,
+  )
+}
+
+export async function listCardsByStatus(status: string): Promise<SrsCardRecord[]> {
+  const db = await getDb()
+  return db.getAllAsync<SrsCardRecord>(
+    `SELECT ${CARD_COLUMNS} FROM srs_cards WHERE status = ? ORDER BY word ASC`,
+    status,
+  )
+}
+
+export async function getLevelStats(): Promise<{ level: string; total: number; learned: number }[]> {
+  const db = await getDb()
+  return db.getAllAsync<{ level: string; total: number; learned: number }>(
+    `SELECT level, COUNT(*) as total, SUM(CASE WHEN status IN ('easy', 'good') THEN 1 ELSE 0 END) as learned
+     FROM srs_cards
+     GROUP BY level
+     ORDER BY level ASC`,
+  )
+}
+
+export async function updateCardStatus(cardId: number, status: string): Promise<void> {
+  const db = await getDb()
+  await db.runAsync('UPDATE srs_cards SET status = ? WHERE id = ?', status, cardId)
 }

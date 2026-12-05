@@ -2,7 +2,7 @@ import type { SQLiteDatabase } from 'expo-sqlite'
 
 import { buildDropCurrentTablesSql } from './schema'
 
-const TARGET_VERSION = 6
+const TARGET_VERSION = 8
 
 export async function runMigrations(db: SQLiteDatabase): Promise<void> {
   const versionRow = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version')
@@ -56,7 +56,8 @@ async function ensureSchema(db: SQLiteDatabase): Promise<void> {
       ease REAL NOT NULL DEFAULT 2.5,
       dueDate TEXT NOT NULL,
       lastReview TEXT,
-      lapses INTEGER NOT NULL DEFAULT 0
+      lapses INTEGER NOT NULL DEFAULT 0,
+      status TEXT NOT NULL DEFAULT 'none'
     );
 
     CREATE TABLE IF NOT EXISTS sessions (
@@ -90,6 +91,7 @@ async function ensureSchema(db: SQLiteDatabase): Promise<void> {
       value TEXT NOT NULL
     );
 
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_srs_cards_word ON srs_cards(word);
     CREATE INDEX IF NOT EXISTS idx_srs_cards_dueDate ON srs_cards(dueDate);
     CREATE INDEX IF NOT EXISTS idx_sessions_date ON sessions(date);
     CREATE INDEX IF NOT EXISTS idx_daily_quests_dateKey ON daily_quests(dateKey);

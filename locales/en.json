@@ -149,10 +149,30 @@
   },
   "collection": {
     "title": "Word Collection",
-    "wordCount": "{{count}} words in your garden",
+    "wordCount": "{{count}} words",
     "loading": "Loading...",
     "interval": "Int.{{interval}}",
-    "lapses": "Lapses {{count}}"
+    "lapses": "Lapses {{count}}",
+    "studyList": "Study List",
+    "myLists": "My Lists",
+    "emptyList": "No words in this list yet.",
+    "selectFilter": "Select a list to view words.",
+    "practiceList": "Practice {{status}} Words"
+  },
+  "levels": {
+    "A1": "Beginner 1",
+    "A2": "Beginner 2",
+    "B1": "Intermediate 1",
+    "B2": "Intermediate 2",
+    "C1": "Advanced 1",
+    "C2": "Advanced 2"
+  },
+  "status": {
+    "hard": "Hard",
+    "good": "Good",
+    "easy": "Easy",
+    "again": "Again",
+    "none": "New"
   },
   "settings": {
     "title": "Settings",
@@ -165,6 +185,7 @@
     "dataStoredLocally": "Data is stored locally with SQLite.",
     "resetAllData": "Reset All Data",
     "resetting": "Resetting...",
+    "refreshVocab": "Refresh/Sync Vocabulary",
     "developer": "Developer",
     "openDbDebug": "Open DB Debug",
     "version": "PlantLearn v{{version}}",

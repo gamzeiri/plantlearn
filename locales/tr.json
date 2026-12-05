@@ -149,10 +149,30 @@
   },
   "collection": {
     "title": "Kelime Koleksiyonu",
-    "wordCount": "Bahçenizdeki {{count}} kelime",
+    "wordCount": "LİSTE: {{count}} KELİME (YENİ)",
     "loading": "Yükleniyor...",
     "interval": "Ara.{{interval}}",
-    "lapses": "Unutma {{count}}"
+    "lapses": "Unutma {{count}}",
+    "studyList": "Çalışma Listesi",
+    "myLists": "Listelerim",
+    "emptyList": "Bu listede henüz kelime yok.",
+    "selectFilter": "Kelimeleri görmek için bir liste seçin.",
+    "practiceList": "{{status}} Kelimeleri Çalış"
+  },
+  "levels": {
+    "A1": "Başlangıç 1",
+    "A2": "Başlangıç 2",
+    "B1": "Orta 1",
+    "B2": "Orta 2",
+    "C1": "İleri 1",
+    "C2": "İleri 2"
+  },
+  "status": {
+    "hard": "Zor",
+    "good": "İyi",
+    "easy": "Kolay",
+    "again": "Tekrar",
+    "none": "Yeni"
   },
   "settings": {
     "title": "Ayarlar",
@@ -165,6 +185,7 @@
     "dataStoredLocally": "Veriler SQLite ile yerel olarak saklanır.",
     "resetAllData": "Tüm Verileri Sıfırla",
     "resetting": "Sıfırlanıyor...",
+    "refreshVocab": "Kelimeleri Yenile/Doldur",
     "developer": "Geliştirici",
     "openDbDebug": "DB Debug Aç",
     "version": "PlantLearn v{{version}}",
